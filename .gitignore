@@ -1,0 +1,11 @@
+node_modules/
+out/
+*.vsix
+.vercel
+.env
+.env.*
+!.env.example
+local-kv.json
+.DS_Store
+.vscode/flowstate.json
+sample-workspace/

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 8px; font-size: 13px; }
+  h3 { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; opacity: 0.7; }
+  .session { background: var(--vscode-textBlockQuote-background); padding: 8px; border-radius: 4px; margin-bottom: 12px; }
+  .session .code { font-family: var(--vscode-editor-font-family); font-weight: bold; }
+  .member { display: flex; align-items: center; padding: 4px 0; cursor: pointer; }
+  .member:hover { background: var(--vscode-list-hoverBackground); }
+  .member.selected { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: #888; }
+  .dot.active { background: #3fb950; }
+  .me { opacity: 0.6; font-style: italic; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 50px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); padding: 6px; font-family: inherit; font-size: inherit; resize: vertical; }
+  button { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; padding: 6px 12px; cursor: pointer; margin-top: 6px; }
+  button:hover { background: var(--vscode-button-hoverBackground); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  label { display: block; font-size: 12px; margin: 6px 0 2px; }
+  .checkbox { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+  #thread { margin-top: 12px; }
+  .msg { padding: 8px; margin-bottom: 8px; border-radius: 4px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.q { background: var(--vscode-textBlockQuote-background); }
+  .msg.a { background: var(--vscode-editor-inactiveSelectionBackground); }
+  .msg .who { font-size: 11px; opacity: 0.7; margin-bottom: 4px; }
+  .examples { font-size: 11px; opacity: 0.6; margin-top: 4px; }
+  .examples span { cursor: pointer; text-decoration: underline; display: block; margin: 2px 0; }
+</style>
+</head>
+<body>
+  <div class="session">
+    <div>Session: <span class="code" id="sessionCode">—</span></div>
+    <div>You: <span id="myName">—</span></div>
+  </div>
+
+  <h3>Teammates</h3>
+  <div id="members">Loading…</div>
+
+  <h3>Ask FlowState</h3>
+  <div id="askPanel" style="display:none;">
+    <label>Asking about: <strong id="targetName">—</strong></label>
+    <textarea id="question" placeholder="What is Alex working on?"></textarea>
+    <div class="examples">
+      <span data-q="What are they working on?">→ What are they working on?</span>
+      <span data-q="Will their changes conflict with mine?" data-conflict="1">→ Will their changes conflict with mine?</span>
+      <span data-q="Which files are they touching?">→ Which files are they touching?</span>
+    </div>
+    <div class="checkbox">
+      <input type="checkbox" id="includeOwn" />
+      <label for="includeOwn" style="margin:0;">Compare with my own diff (conflict check)</label>
+    </div>
+    <button id="askBtn">Ask</button>
+  </div>
+  <div id="noTarget" style="opacity:0.6;font-size:12px;">Select a teammate above to ask about their work.</div>
+
+  <div id="thread"></div>
+
+<script>
+  const vscode = acquireVsCodeApi();
+  let me = null;
+  let target = null;
+  let members = [];
+
+  function render() {
+    const c = document.getElementById('members');
+    if (!members.length) { c.textContent = 'No teammates yet.'; return; }
+    c.innerHTML = '';
+    const now = Date.now();
+    members.forEach(m => {
+      const isMe = me && m.user_id === me.user_id;
+      const active = (now - m.last_seen) < 5 * 60 * 1000;
+      const div = document.createElement('div');
+      div.className = 'member' + (target?.user_id === m.user_id ? ' selected' : '') + (isMe ? ' me' : '');
+      div.innerHTML = `<span class="dot ${active ? 'active' : ''}"></span><span>${escape(m.name)}${isMe ? ' (you)' : ''}</span>`;
+      if (!isMe) div.onclick = () => selectTarget(m);
+      c.appendChild(div);
+    });
+  }
+
+  function selectTarget(m) {
+    target = m;
+    document.getElementById('askPanel').style.display = 'block';
+    document.getElementById('noTarget').style.display = 'none';
+    document.getElementById('targetName').textContent = m.name;
+    render();
+  }
+
+  function escape(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function addMsg(cls, who, text) {
+    const t = document.getElementById('thread');
+    const d = document.createElement('div');
+    d.className = 'msg ' + cls;
+    d.innerHTML = `<div class="who">${escape(who)}</div>${escape(text)}`;
+    t.appendChild(d);
+    d.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  document.getElementById('askBtn').onclick = () => {
+    if (!target) return;
+    const q = document.getElementById('question').value.trim();
+    if (!q) return;
+    const includeOwn = document.getElementById('includeOwn').checked;
+    addMsg('q', `You → ${target.name}`, q);
+    document.getElementById('question').value = '';
+    document.getElementById('askBtn').disabled = true;
+    vscode.postMessage({
+      type: 'ask',
+      target_user_id: target.user_id,
+      target_name: target.name,
+      question: q,
+      include_own_diff: includeOwn,
+    });
+  };
+
+  document.querySelectorAll('.examples span').forEach(s => {
+    s.onclick = () => {
+      document.getElementById('question').value = s.dataset.q;
+      if (s.dataset.conflict) document.getElementById('includeOwn').checked = true;
+    };
+  });
+
+  window.addEventListener('message', e => {
+    const m = e.data;
+    if (m.type === 'session') {
+      me = { user_id: m.user_id, name: m.name };
+      document.getElementById('sessionCode').textContent = m.session_id;
+      document.getElementById('myName').textContent = m.name;
+    } else if (m.type === 'members') {
+      members = m.members || [];
+      render();
+    } else if (m.type === 'thinking') {
+      addMsg('a', `FlowState`, '…thinking…');
+    } else if (m.type === 'answer') {
+      const t = document.getElementById('thread');
+      const last = t.lastElementChild;
+      if (last && last.textContent.includes('…thinking…')) t.removeChild(last);
+      addMsg('a', 'FlowState', m.answer);
+      document.getElementById('askBtn').disabled = false;
+    }
+  });
+
+  vscode.postMessage({ type: 'ready' });
+  setInterval(() => vscode.postMessage({ type: 'refresh' }), 15000);
+</script>
+</body>
+</html>

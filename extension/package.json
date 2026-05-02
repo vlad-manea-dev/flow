@@ -1,0 +1,46 @@
+{
+  "name": "flowstate",
+  "displayName": "FlowState",
+  "description": "X-ray vision into your teammates' local git work",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flowstate",
+          "title": "FlowState",
+          "icon": "$(eye)"
+        }
+      ]
+    },
+    "views": {
+      "flowstate": [
+        {
+          "id": "flowstate.sidebar",
+          "name": "FlowState",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "flowstate.reset",
+        "title": "FlowState: Reset Session"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  }
+}
