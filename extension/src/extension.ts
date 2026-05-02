@@ -3,7 +3,7 @@ import { DiffAgent } from './agent';
 import { SidebarProvider } from './sidebar/SidebarProvider';
 import { clearSession, loadSession, onboard, SessionConfig } from './session';
 
-const DEFAULT_BACKEND = 'http://localhost:3000';
+const DEFAULT_BACKEND = 'https://literacy-interstate-stated-reproduction.trycloudflare.com';
 
 function backendUrl(): string {
   return process.env.FLOWSTATE_BACKEND_URL || DEFAULT_BACKEND;
