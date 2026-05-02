@@ -1,0 +1,8 @@
+node_modules
+dist
+.env*
+.DS_Store
+.convex
+CLAUDE.md
+PRD.md
+.env.local

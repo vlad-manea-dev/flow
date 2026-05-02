@@ -1,0 +1,132 @@
+{
+  "name": "teamflow-agent",
+  "displayName": "TeamFlow Agent",
+  "description": "VS Code workspace coordination for hackathon teams",
+  "version": "0.0.1",
+  "publisher": "teamflow",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:teamflow.startSession",
+    "onCommand:teamflow.joinSession",
+    "onCommand:teamflow.showTeamPanel",
+    "onCommand:teamflow.askCoordinator",
+    "onCommand:teamflow.markBlocked",
+    "onCommand:teamflow.markUnblocked",
+    "onCommand:teamflow.pauseSharing",
+    "onCommand:teamflow.resumeSharing",
+    "onCommand:teamflow.copyJoinCode",
+    "onCommand:teamflow.sendMessage"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "teamflow.startSession",
+        "title": "TeamFlow: Start Session"
+      },
+      {
+        "command": "teamflow.joinSession",
+        "title": "TeamFlow: Join Session"
+      },
+      {
+        "command": "teamflow.leaveSession",
+        "title": "TeamFlow: Leave Session"
+      },
+      {
+        "command": "teamflow.setTask",
+        "title": "TeamFlow: Set My Task"
+      },
+      {
+        "command": "teamflow.showTeamPanel",
+        "title": "TeamFlow: Show Team Panel"
+      },
+      {
+        "command": "teamflow.askCoordinator",
+        "title": "TeamFlow: Ask Coordinator"
+      },
+      {
+        "command": "teamflow.markBlocked",
+        "title": "TeamFlow: Mark Blocked"
+      },
+      {
+        "command": "teamflow.markUnblocked",
+        "title": "TeamFlow: Mark Unblocked"
+      },
+      {
+        "command": "teamflow.pauseSharing",
+        "title": "TeamFlow: Pause Sharing"
+      },
+      {
+        "command": "teamflow.resumeSharing",
+        "title": "TeamFlow: Resume Sharing"
+      },
+      {
+        "command": "teamflow.copyJoinCode",
+        "title": "TeamFlow: Copy Join Code"
+      },
+      {
+        "command": "teamflow.sendMessage",
+        "title": "TeamFlow: Send Message to Teammate"
+      }
+    ],
+    "configuration": {
+      "title": "TeamFlow",
+      "properties": {
+        "teamflow.backendUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Convex deployment HTTP endpoint (for example: https://your-deployment.convex.site)"
+        },
+        "teamflow.heartbeatIntervalSeconds": {
+          "type": "number",
+          "default": 45,
+          "minimum": 15,
+          "description": "Heartbeat interval in seconds"
+        },
+        "teamflow.minInterventionConfidence": {
+          "type": "number",
+          "default": 0.75,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum confidence required before syncing an intervention"
+        },
+        "teamflow.notificationCooldownSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 30,
+          "description": "Minimum seconds between repeated intervention notifications"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "typecheck": "tsc -noEmit -p ./",
+    "lint": "eslint \"src/**/*.ts\"",
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/vscode": "^1.90.0",
+    "@typescript-eslint/eslint-plugin": "^8.33.0",
+    "@typescript-eslint/parser": "^8.33.0",
+    "eslint": "^9.26.0",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.74",
+    "ai": "^6.0.174",
+    "chat": "^4.27.0",
+    "convex": "^1.24.5",
+    "zod": "^4.4.2"
+  }
+}
